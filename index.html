@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desafio da Germinação</title>
+<style>
+:root{--green:#176b45;--lime:#c8f36a;--cream:#fff9e9;--ink:#183b2b;--orange:#ffad42;--pink:#ff7190}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(135deg,#e8f8d8,#fff4d6);color:var(--ink)}
+header{background:linear-gradient(120deg,#145b3d,#248b59);color:white;padding:22px 18px;text-align:center}
+header .seed{font-size:38px}h1{margin:4px 0;font-size:clamp(24px,5vw,42px);line-height:1.1}header p{margin:8px 0 0;color:#e5ffd7}
+main{max-width:980px;margin:22px auto;padding:0 14px 40px}.panel{background:white;border:2px solid #d9edc9;border-radius:22px;padding:20px;box-shadow:0 10px 25px #315b2512;margin-bottom:16px}
+h2{margin:0 0 12px;color:var(--green)}button,input{font:inherit}button{border:0;border-radius:14px;padding:13px 18px;background:var(--green);color:white;font-weight:750;cursor:pointer}button.secondary{background:#e8f5df;color:var(--green)}button.orange{background:var(--orange);color:#563400}button:disabled{opacity:.45;cursor:not-allowed}
+input{width:100%;padding:12px;border:2px solid #d8e9ce;border-radius:12px;margin:6px 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.hidden{display:none!important}.muted{color:#66806e}.big{font-size:clamp(22px,4vw,34px);font-weight:850;letter-spacing:2px;text-align:center;color:#145b3d}
+.letters{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0}.letter{width:48px;height:52px;display:grid;place-items:center;background:#e9f8d9;border:2px solid #b6dc92;border-radius:13px;font-size:25px;font-weight:900}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(30px,1fr));gap:5px;max-width:520px;margin:16px auto}.cell{aspect-ratio:1;border-radius:8px;background:#eff8e8;border:1px solid #cfe5bd;display:grid;place-items:center;font-weight:850;font-size:clamp(13px,2.5vw,20px)}
+.wordlist{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.word{padding:7px 12px;background:#f3f6ed;border-radius:30px;font-weight:700}.found{background:#d8f4bd;color:#176b45;text-decoration:line-through}
+.scoreline{display:flex;justify-content:space-between;padding:9px 12px;background:#f4f9ef;border-radius:12px;margin:7px 0;font-weight:700}
+.badge{display:inline-block;background:#fff0cb;color:#765000;padding:5px 10px;border-radius:30px;font-weight:750;font-size:13px}
+footer{text-align:center;color:#64806c;font-size:13px;padding:10px}
+@media(min-width:700px){main{padding-top:10px}.panel{padding:25px}}
+</style>
+</head>
+<body>
+<header><div class="seed">🌱</div><h1>DESAFIO DA GERMINAÇÃO</h1><p>Conhecimento em cada semente!</p></header>
+<main>
+<section id="home" class="panel">
+ <span class="badge">JOGO DE PALAVRAS • EDIÇÃO 1</span>
+ <h2 style="margin-top:12px">Prepare sua equipe!</h2>
+ <p>Uma disputa divertida de conhecimento. Forme palavras, encontre termos escondidos e some pontos para chegar ao topo do ranking.</p>
+ <div class="row"><button onclick="start('anagrama')">🌿 Anagrama</button><button class="orange" onclick="start('caca')">🔎 Caça-palavras</button></div>
+ <p class="muted">Esta versão já permite testar os desafios neste aparelho. Para celulares entrarem na mesma sala da TV em tempo real, será necessário publicar a versão com um serviço de salas multiplayer.</p>
+ <h2>Jogadores</h2><div class="row"><input id="playerName" maxlength="18" placeholder="Nome do jogador"><button onclick="addPlayer()">Adicionar</button></div>
+ <div id="players" class="wordlist"></div>
+ <p class="muted">Até 10 participantes nesta versão de teste.</p>
+ <button class="secondary" onclick="start('anagrama')">Começar partida</button>
+</section>
+<section id="game" class="panel hidden">
+ <div class="row"><span class="badge" id="roundType">ANAGRAMA</span><span style="text-align:right;font-weight:800">⏱ <span id="timer">60</span>s</span></div>
+ <h2 id="gameTitle">Organize as letras</h2>
+ <p id="instructions" class="muted">Use as letras para descobrir a palavra.</p>
+ <div id="puzzle"></div>
+ <div id="answerArea"></div>
+ <div class="row"><button class="secondary" onclick="nextRound()">Pular desafio</button><button class="orange" onclick="finish()">Encerrar partida</button></div>
+</section>
+<section id="results" class="panel hidden">
+ <h2>🏆 Resultado da rodada</h2><p>Confira a classificação!</p><div id="ranking"></div>
+ <div class="row"><button onclick="start('anagrama')">Jogar novamente</button><button class="secondary" onclick="backHome()">Voltar ao início</button></div>
+</section>
+</main>
+<footer>Desafio da Germinação • Conhecimento em cada semente 🌻</footer>
+<script>
+const $=id=>document.getElementById(id);
+let players=[],scores={},kind='anagrama',round=0,time=60,clock=null,found=[],selected=[],current=null;
+const anagrams=[{scr:'TANEP',word:'PLANTA',hint:'Ser vivo que nasce, cresce e precisa de água e luz.'},{scr:'MENSETE',word:'SEMENTE',hint:'Dela pode nascer uma nova planta.'},{scr:'AUGA',word:'AGUA',hint:'Recurso essencial para a germinação.'},{scr:'ZRAI',word:'RAIZ',hint:'Parte da planta que geralmente fica no solo.'},{scr:'LOSO',word:'SOLO',hint:'Local onde muitas sementes germinam.'},{scr:'LOFHA',word:'FOLHA',hint:'Parte da planta que capta luz.'}];
+const words=['SEMENTE','PLANTA','RAIZ','FOLHA'];
+const gridWords=['SEMENTE','PLANTA','RAIZ','FOLHA'];
+function addPlayer(){let n=$('playerName').value.trim();if(!n||players.length>=10)return;if(players.some(p=>p.toLowerCase()===n.toLowerCase()))return;players.push(n);scores[n]=0;$('playerName').value='';renderPlayers()}
+function renderPlayers(){$('players').innerHTML=players.map(p=>`<span class="word">👤 ${esc(p)}</span>`).join('')||'<span class="muted">Adicione os participantes acima.</span>'}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function start(k){kind=k;round=0;time=60;if(!players.length){players=['Jogador 1'];scores['Jogador 1']=0;renderPlayers()}Object.keys(scores).forEach(p=>scores[p]=0);$('home').classList.add('hidden');$('results').classList.add('hidden');$('game').classList.remove('hidden');clearInterval(clock);clock=setInterval(()=>{time--;$('timer').textContent=time;if(time<=0)finish()},1000);nextRound()}
+function nextRound(){round++;if(kind==='anagrama'){current=anagrams[(round-1)%anagrams.length];$('roundType').textContent='ANAGRAMA';$('gameTitle').textContent='🌱 Descubra a palavra';$('instructions').textContent=current.hint;$('puzzle').innerHTML=`<div class="letters">${current.scr.split('').map(l=>`<span class="letter">${l}</span>`).join('')}</div>`;$('answerArea').innerHTML=`<input id="guess" placeholder="Digite a palavra aqui" autocomplete="off"><button onclick="checkAnagram()">Enviar resposta</button>`}
+else{$('roundType').textContent='CAÇA-PALAVRAS';$('gameTitle').textContent='🔎 Encontre as palavras';$('instructions').textContent='Toque nas letras da palavra na ordem em que aparecem. Nesta versão de teste, selecione uma palavra da lista para marcar.';let letters='S E M E N T E P L A N T A R A I Z F O L H A'.split(' ');let filler='ABCDORSTUV';while(letters.length<64)letters.push(filler[Math.floor(Math.random()*filler.length)]);let shuffled=letters.slice().sort(()=>Math.random()-.5);$('puzzle').innerHTML=`<div class="grid">${shuffled.map((l,i)=>`<div class="cell" onclick="pickCell(${i},'${l}')">${l}</div>`).join('')}</div><div class="wordlist">${gridWords.map(w=>`<button class="secondary" onclick="markWord('${w}',this)">${w}</button>`).join('')}</div>`;$('answerArea').innerHTML='<p class="muted" id="feedback">Encontre os termos da lista para marcar pontos.</p>'}}
+function checkAnagram(){let v=$('guess').value.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s/g,'');if(v===current.word){award(10);$('answerArea').innerHTML='<p class="big">🌟 Muito bem! +10 pontos</p><button onclick="nextRound()">Próximo desafio</button>'}else{$('answerArea').insertAdjacentHTML('beforeend','<p style="color:#b33;font-weight:700">Ainda não! Tente novamente.</p>')}}
+function award(points){let p=players[round%players.length];scores[p]=(scores[p]||0)+points}
+function markWord(w,btn){if(btn.disabled)return;btn.disabled=true;btn.textContent='✓ '+w;btn.style.background='#d8f4bd';award(5);$('feedback').textContent='Boa! +5 pontos para '+players[round%players.length]+'.'}
+function pickCell(i,l){document.querySelectorAll('.cell')[i].style.background='#ffe2a8'}
+function finish(){clearInterval(clock);$('game').classList.add('hidden');$('results').classList.remove('hidden');let sorted=Object.entries(scores).sort((a,b)=>b[1]-a[1]);$('ranking').innerHTML=sorted.map((x,i)=>`<div class="scoreline"><span>${['🥇','🥈','🥉'][i]||'🌱'} ${esc(x[0])}</span><span>${x[1]} pts</span></div>`).join('')}
+function backHome(){clearInterval(clock);$('results').classList.add('hidden');$('home').classList.remove('hidden')}
+</script>
+</body></html>
